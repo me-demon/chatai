@@ -2,54 +2,43 @@ package memory
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	memTypes "github.com/me-demon/chatai/v1/types/memory"
 )
 
-var (
-	ErrNotImplemented     = errors.New("[memory manager] not implemented,this is default implementation")
-	ErrUserIDRequired     = errors.New("[memory manager] user ID is required")
-	ErrChatIDRequired     = errors.New("[memory manager] chat ID is required")
-	ErrShortMsgRequired   = errors.New("[memory manager] short message is required")
-	ErrReqMessageRequired = errors.New("[memory manager] request message is required")
-	ErrAnsMessageRequired = errors.New("[memory manager] answer message is required")
-)
-
+type MemoryModel struct {
+	Date          time.Time
+	UserID        string
+	ChatID        string
+	ShortMsg      string
+	ChatMessageID string
+	ReqMessage    string
+	AnsMessage    string
+}
 type MemoryManagerRepo interface {
 	Save(ctx context.Context, memory MemoryModel) error
 	GetChatList(ctx context.Context, userID string) ([]MemoryModel, error)
 	GetChatMessages(ctx context.Context, chatID string) ([]MemoryModel, error)
 }
-
-type MemoryManagerRepoImpl struct {
+type Options struct {
+	SaveToDB  bool
+	Anonymous bool
 }
 
-func NewMemoryManagerRepoDefault() *MemoryManagerRepoImpl {
-	return &MemoryManagerRepoImpl{}
-}
-func (m *MemoryManagerRepoImpl) Save(ctx context.Context, memory MemoryModel) error {
-	return ErrNotImplemented
-}
-func (m *MemoryManagerRepoImpl) GetChatList(ctx context.Context, userID string) ([]MemoryModel, error) {
-	return nil, ErrNotImplemented
+type Config struct {
+	AllowSaveToDB  bool
+	AllowAnonymous bool
 }
 
-func (m *MemoryManagerRepoImpl) GetChatMessages(ctx context.Context, chatID string) ([]MemoryModel, error) {
-	return nil, ErrNotImplemented
-}
-
-type MemoryModel = memTypes.MemoryModel
-type Options = memTypes.Options
-type Config = memTypes.Config
-type Option = memTypes.Option
+type Option func(*Options)
 
 func WithSaveToDB(enable bool) Option {
 	return func(o *Options) {
 		o.SaveToDB = enable
 	}
 }
+
 func WithAnonymous(enable bool) Option {
 	return func(o *Options) {
 		o.Anonymous = enable
@@ -57,11 +46,11 @@ func WithAnonymous(enable bool) Option {
 }
 
 type MemoryManager struct {
-	options memTypes.Options
-	repo    memTypes.MemoryManagerRepo
+	repo    MemoryManagerRepo
+	options Options
 }
 
-func NewMemoryManager(repo memTypes.MemoryManagerRepo, config Config, opts ...Option) *MemoryManager {
+func NewMemoryManager(repo MemoryManagerRepo, config Config, opts ...Option) *MemoryManager {
 	mm := &MemoryManager{
 		repo: repo,
 		options: Options{
@@ -80,29 +69,29 @@ func NewMemoryManager(repo memTypes.MemoryManagerRepo, config Config, opts ...Op
 	}
 	return mm
 }
-func (mm *MemoryManager) Save(ctx context.Context, memory MemoryModel) error {
+func (mm *MemoryManager) Save(ctx context.Context, mem MemoryModel) error {
 	if !mm.options.SaveToDB {
 		return nil
 	}
-	if !mm.options.Anonymous && memory.UserID == "" {
-		return ErrUserIDRequired
+	if !mm.options.Anonymous && mem.UserID == "" {
+		return memTypes.ErrUserIDRequired
 	}
-	if memory.ChatID == "" {
-		return ErrChatIDRequired
+	if mem.ChatID == "" {
+		return memTypes.ErrChatIDRequired
 	}
-	if memory.ShortMsg == "" {
-		return ErrShortMsgRequired
+	if mem.ShortMsg == "" {
+		return memTypes.ErrShortMsgRequired
 	}
-	if memory.ReqMessage == "" {
-		return ErrReqMessageRequired
+	if mem.ReqMessage == "" {
+		return memTypes.ErrReqMessageRequired
 	}
-	if memory.AnsMessage == "" {
-		return ErrAnsMessageRequired
+	if mem.AnsMessage == "" {
+		return memTypes.ErrAnsMessageRequired
 	}
-	if memory.Date.IsZero() {
-		memory.Date = time.Now()
+	if mem.Date.IsZero() {
+		mem.Date = time.Now()
 	}
-	return mm.repo.Save(ctx, memTypes.MemoryModel(memory))
+	return mm.repo.Save(ctx, mem)
 }
 func (mm *MemoryManager) GetChatList(ctx context.Context, userID string) ([]MemoryModel, error) {
 	return mm.repo.GetChatList(ctx, userID)

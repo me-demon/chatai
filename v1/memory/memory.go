@@ -2,55 +2,70 @@ package memory
 
 import (
 	"context"
-
-	"github.com/me-demon/chatai/internal/memory"
-	memTypes "github.com/me-demon/chatai/v1/types/memory"
+	"time"
 )
 
-type MemoryManagerRepoImpl struct {
+type MemoryModel struct {
+	Date          time.Time
+	UserID        string
+	ChatID        string
+	ShortMsg      string
+	ChatMessageID string
+	ReqMessage    string
+	AnsMessage    string
 }
 
-var _ memTypes.MemoryManagerRepo = (*MemoryManagerRepoImpl)(nil)
-
-func NewMemoryManagerRepoDefault() *MemoryManagerRepoImpl {
-	return &MemoryManagerRepoImpl{}
+type MemoryManagerRepo interface {
+	Save(ctx context.Context, memory *MemoryModel) error
+	GetChatList(ctx context.Context, userID *string) ([]*MemoryModel, error)
+	GetChatMessages(ctx context.Context, chatID *string) ([]*MemoryModel, error)
 }
 
-func (m *MemoryManagerRepoImpl) Save(ctx context.Context, memory memTypes.MemoryModel) error {
-	return memTypes.ErrNotImplemented
+type Options struct {
+	SaveToDB  bool
+	Anonymous bool
 }
 
-func (m *MemoryManagerRepoImpl) GetChatList(ctx context.Context, userID string) ([]memTypes.MemoryModel, error) {
-	return nil, memTypes.ErrNotImplemented
+type Config struct {
+	AllowSaveToDB  bool
+	AllowAnonymous bool
 }
 
-func (m *MemoryManagerRepoImpl) GetChatMessages(ctx context.Context, chatID string) ([]memTypes.MemoryModel, error) {
-	return nil, memTypes.ErrNotImplemented
+type Option func(*Options)
+
+func WithSaveToDB(enable bool) Option {
+	return func(o *Options) {
+		o.SaveToDB = enable
+	}
+}
+
+func WithAnonymous(enable bool) Option {
+	return func(o *Options) {
+		o.Anonymous = enable
+	}
 }
 
 type MemoryManager struct {
-	manage *memory.MemoryManager
+	repo MemoryManagerRepo
 }
-
-type Config = memTypes.Config
-type Option = memTypes.Option
-type MemoryManagerRepo = memTypes.MemoryManagerRepo
 
 func NewMemoryManager(repo MemoryManagerRepo, config Config, opts ...Option) *MemoryManager {
-	mm := &MemoryManager{
-		manage: memory.NewMemoryManager(repo, config, opts...),
+	if repo == nil {
+		return nil
 	}
-	return mm
+	return &MemoryManager{
+		repo: repo,
+	}
 }
 
-func (mm *MemoryManager) Save(ctx context.Context, memory memTypes.MemoryModel) error {
-	return mm.manage.Save(ctx, memory)
+func (mm *MemoryManager) Save(ctx context.Context, memory *MemoryModel) error {
+	return mm.repo.Save(ctx, memory)
 }
 
-func (mm *MemoryManager) GetChatList(ctx context.Context, userID string) ([]memTypes.MemoryModel, error) {
-	return mm.manage.GetChatList(ctx, userID)
+func (mm *MemoryManager) GetChatList(ctx context.Context, userID *string) ([]*MemoryModel, error) {
+	return mm.repo.GetChatList(ctx, userID)
 }
 
-func (mm *MemoryManager) GetChatMessages(ctx context.Context, chatID string) ([]memTypes.MemoryModel, error) {
-	return mm.manage.GetChatMessages(ctx, chatID)
+func (mm *MemoryManager) GetChatMessages(ctx context.Context, chatID *string) ([]*MemoryModel, error) {
+	return mm.repo.GetChatMessages(ctx, chatID)
 }
