@@ -3,27 +3,32 @@ package data
 import (
 	"context"
 
-	memoryTypes "github.com/me-demon/chatai/v1/types/memory"
+	"github.com/me-demon/chatai/internal/memory"
 )
 
-type MemoryData struct {
+type dataMemory struct {
+	data *data
 }
 
 // GetChatList implements memory.MemoryManagerRepo.
-func (m *MemoryData) GetChatList(ctx context.Context, userID string) ([]memoryTypes.MemoryModel, error) {
+func (d *dataMemory) GetChatList(ctx context.Context, userID string) ([]memory.MemoryModel, error) {
 	panic("unimplemented")
 }
 
 // GetChatMessages implements memory.MemoryManagerRepo.
-func (m *MemoryData) GetChatMessages(ctx context.Context, chatID string) ([]memoryTypes.MemoryModel, error) {
+func (d *dataMemory) GetChatMessages(ctx context.Context, chatID string) ([]memory.MemoryModel, error) {
 	panic("unimplemented")
 }
 
 // Save implements memory.MemoryManagerRepo.
-func (m *MemoryData) Save(ctx context.Context, memory memoryTypes.MemoryModel) error {
+func (d *dataMemory) Save(ctx context.Context, memory memory.MemoryModel) error {
 	panic("unimplemented")
 }
 
-func NewMemoryData(data *data) memoryTypes.MemoryManagerRepo {
-	return &MemoryData{}
+var _ memory.MemoryManagerRepo = (*dataMemory)(nil)
+
+func NewMemoryData(data *data) memory.MemoryManagerRepo {
+	return &dataMemory{
+		data: data,
+	}
 }
